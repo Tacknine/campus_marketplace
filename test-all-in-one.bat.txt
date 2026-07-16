@@ -1,0 +1,244 @@
+ 
+
+
+
+
+@echo off
+title CAMPUS MARKETPLACE - API TEST ALL IN ONE
+color 0A
+
+echo ╔═══════════════════════════════════════════════════════════════════╗
+echo ║         CAMPUS MARKETPLACE - API TEST ALL IN ONE                  ║
+echo ║                    (7 SERVICES - 30+ ENDPOINTS)                    ║
+echo ╚═══════════════════════════════════════════════════════════════════╝
+echo.
+
+:: ============================================================
+:: HEALTH CHECKS
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [1] HEALTH CHECKS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] API Gateway (Port 8080):
+curl -s http://localhost:8080/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Auth Service (Port 8081):
+curl -s http://localhost:8081/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Product Service (Port 8082):
+curl -s http://localhost:8082/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Order Service (Port 8083):
+curl -s http://localhost:8083/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Payment Service (Port 8084):
+curl -s http://localhost:8084/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Tracking Service (Port 8085):
+curl -s http://localhost:8085/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Config Server (Port 8888):
+curl -s http://localhost:8888/actuator/health | findstr "UP" >nul && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+echo [+] Discovery Server Eureka (Port 8761):
+curl -s http://localhost:8761/eureka/apps | findstr "Eureka" >nul 2>&1 && echo    ✅ UP || echo    ❌ DOWN
+echo.
+
+:: ============================================================
+:: AUTH SERVICE
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [2] AUTH SERVICE ENDPOINTS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] POST /auth/register - Register New User:
+curl -s -X POST http://localhost:8080/auth/register -H "Content-Type: application/json" -d "{\"username\":\"apitest\",\"email\":\"apitest@test.com\",\"password\":\"123456\",\"fullName\":\"API Test\"}"
+echo.
+echo.
+
+echo [+] POST /auth/login - Login User:
+curl -s -X POST http://localhost:8080/auth/login -H "Content-Type: application/json" -d "{\"username\":\"apitest\",\"password\":\"123456\"}"
+echo.
+echo.
+
+:: ============================================================
+:: PRODUCT SERVICE
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [3] PRODUCT SERVICE ENDPOINTS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] GET /api/products - Get All Products:
+curl -s http://localhost:8080/api/products
+echo.
+echo.
+
+echo [+] GET /api/products/1 - Get Product By ID 1:
+curl -s http://localhost:8080/api/products/1
+echo.
+echo.
+
+echo [+] GET /api/categories - Get All Categories:
+curl -s http://localhost:8080/api/categories
+echo.
+echo.
+
+echo [+] GET /api/categories/1 - Get Category By ID 1:
+curl -s http://localhost:8080/api/categories/1
+echo.
+echo.
+
+echo [+] GET /api/products/category/1 - Get Products By Category 1:
+curl -s http://localhost:8080/api/products/category/1
+echo.
+echo.
+
+echo [+] GET /api/products/seller/1 - Get Products By Seller 1:
+curl -s http://localhost:8080/api/products/seller/1
+echo.
+echo.
+
+echo [+] GET /api/products/search?query=laptop - Search Products:
+curl -s "http://localhost:8080/api/products/search?query=laptop"
+echo.
+echo.
+
+:: ============================================================
+:: ORDER SERVICE
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [4] ORDER SERVICE ENDPOINTS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] POST /api/orders - Create Order:
+curl -s -X POST http://localhost:8080/api/orders -H "Content-Type: application/json" -H "X-User-Id: 1" -d "{\"sellerId\":1,\"items\":[{\"productId\":1,\"productName\":\"Gaming Laptop\",\"quantity\":1,\"price\":1200.00}],\"deliveryAddress\":\"Test Address\",\"contactPhone\":\"0712345678\"}"
+echo.
+echo.
+
+echo [+] GET /api/orders/buyer - Get Buyer Orders (User ID 1):
+curl -s -H "X-User-Id: 1" http://localhost:8080/api/orders/buyer
+echo.
+echo.
+
+echo [+] GET /api/orders/seller - Get Seller Orders (User ID 1):
+curl -s -H "X-User-Id: 1" http://localhost:8080/api/orders/seller
+echo.
+echo.
+
+echo [+] GET /api/orders/1 - Get Order By ID 1:
+curl -s http://localhost:8080/api/orders/1
+echo.
+echo.
+
+:: ============================================================
+:: PAYMENT SERVICE
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [5] PAYMENT SERVICE ENDPOINTS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] POST /api/payments - Create Payment:
+curl -s -X POST http://localhost:8080/api/payments -H "Content-Type: application/json" -d "{\"orderId\":1,\"amount\":1200.00,\"paymentMethod\":\"M-PESA\",\"transactionReference\":\"TXN123456\"}"
+echo.
+echo.
+
+echo [+] GET /api/payments/order/1 - Get Payment By Order ID 1:
+curl -s http://localhost:8080/api/payments/order/1
+echo.
+echo.
+
+echo [+] GET /api/payments/1 - Get Payment By ID 1:
+curl -s http://localhost:8080/api/payments/1
+echo.
+echo.
+
+:: ============================================================
+:: TRACKING/REQUEST SERVICE
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [6] TRACKING/REQUEST SERVICE ENDPOINTS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] POST /api/requests - Create Request:
+curl -s -X POST http://localhost:8080/api/requests -H "Content-Type: application/json" -d "{\"userId\":1,\"productId\":1,\"quantity\":2,\"deliveryLocation\":\"Hostel Block A\"}"
+echo.
+echo.
+
+echo [+] GET /api/requests/user/1 - Get User Requests (User ID 1):
+curl -s http://localhost:8080/api/requests/user/1
+echo.
+echo.
+
+:: ============================================================
+:: GATEWAY & DISCOVERY
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [7] GATEWAY & DISCOVERY INFO
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] Gateway Routes:
+curl -s http://localhost:8080/actuator/gateway/routes
+echo.
+echo.
+
+echo [+] Eureka Registered Services:
+curl -s http://localhost:8761/eureka/apps | findstr "<name>"
+echo.
+echo.
+
+:: ============================================================
+:: CONFIG SERVER
+:: ============================================================
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo [8] CONFIG SERVER CONFIGURATIONS
+echo [━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━]
+echo.
+
+echo [+] Auth Service Config:
+curl -s http://localhost:8888/auth-service/default | findstr "datasource" >nul && echo    ✅ Auth Service Config Found || echo    ❌ Auth Service Config Not Found
+echo.
+
+echo [+] Product Service Config:
+curl -s http://localhost:8888/product-service/default | findstr "datasource" >nul && echo    ✅ Product Service Config Found || echo    ❌ Product Service Config Not Found
+echo.
+
+echo [+] Order Service Config:
+curl -s http://localhost:8888/order-service/default | findstr "datasource" >nul && echo    ✅ Order Service Config Found || echo    ❌ Order Service Config Not Found
+echo.
+
+:: ============================================================
+:: SUMMARY
+:: ============================================================
+echo ╔═══════════════════════════════════════════════════════════════════╗
+echo ║                         TEST SUMMARY                              ║
+echo ╚═══════════════════════════════════════════════════════════════════╝
+echo.
+echo   🌐 API Gateway      : http://localhost:8080
+echo   🔐 Auth Service     : http://localhost:8081
+echo   📦 Product Service  : http://localhost:8082
+echo   📋 Order Service    : http://localhost:8083
+echo   💰 Payment Service  : http://localhost:8084
+echo   📍 Tracking Service : http://localhost:8085
+echo   ⚙️ Config Server    : http://localhost:8888
+echo   🔍 Eureka Dashboard : http://localhost:8761
+echo.
+echo ╔═══════════════════════════════════════════════════════════════════╗
+echo ║                      ALL TESTS COMPLETED!                         ║
+echo ╚═══════════════════════════════════════════════════════════════════╝
+echo.
+pause

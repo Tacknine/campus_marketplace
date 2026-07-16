@@ -1,0 +1,127 @@
+server:
+  port: 8080
+
+spring:
+  application:
+    name: api-gateway
+  autoconfigure:
+    exclude:
+      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
+      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
+      - org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: false
+      routes:
+        # ============ AUTH SERVICE (PORT 8081) ============
+        # Public endpoints - HAZITAKI TOKEN
+        - id: auth-service-public
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth/login, /auth/register, /auth/refresh, /auth/forgot-password, /auth/reset-password
+          filters:
+            - StripPrefix=0
+
+        # Secured auth endpoints - ZINATAKI TOKEN
+        - id: auth-service-secured
+          uri: http://localhost:8081
+          predicates:
+            - Path=/auth/me, /auth/change-password, /auth/logout, /api/auth/**
+          filters:
+            - StripPrefix=0
+            - JwtGatewayFilter
+
+        # ============ PRODUCT SERVICE (PORT 8082) ============
+        # Public read endpoints - HAZITAKI TOKEN
+        - id: product-service-public
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/products, /api/products/{id}, /api/categories, /api/categories/{id}
+            - Method=GET
+          filters:
+            - StripPrefix=1
+
+        # Secured product endpoints - ZINATAKI TOKEN (create, update, delete)
+        - id: product-service-secured
+          uri: http://localhost:8082
+          predicates:
+            - Path=/api/products/**, /api/categories/**
+            - Method=POST,PUT,DELETE,PATCH
+          filters:
+            - StripPrefix=1
+            - JwtGatewayFilter
+
+        # ============ ORDER SERVICE (PORT 8083) ============
+        - id: order-service
+          uri: http://localhost:8083
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - StripPrefix=0
+            - JwtGatewayFilter
+
+        # ============ PAYMENT SERVICE (PORT 8084) ============
+        - id: payment-service
+          uri: http://localhost:8084
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - StripPrefix=1
+            - JwtGatewayFilter
+
+        # ============ TRACKING SERVICE (PORT 8085) ============
+        # Public tracking - HAITAKI TOKEN
+        - id: tracking-service-public
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/tracking/public/**, /api/tracking/order/{id}/status
+            - Method=GET
+          filters:
+            - StripPrefix=1
+
+        # Secured tracking - ZINATAKI TOKEN
+        - id: tracking-service-secured
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/tracking/**
+            - Method=POST,PUT,DELETE
+          filters:
+            - StripPrefix=1
+            - JwtGatewayFilter
+
+        # ============ REQUESTS SERVICE (PORT 8085) ============
+        - id: requests-service
+          uri: http://localhost:8085
+          predicates:
+            - Path=/api/requests/**
+          filters:
+            - StripPrefix=0
+            - JwtGatewayFilter
+
+        # FALLBACK ROUTE IMETOLEWA KABISA - HAIPO!!!
+
+eureka:
+  client:
+    enabled: false
+
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  expiration: 86400000
+  refresh-expiration: 604800000
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,gateway,routes
+  endpoint:
+    gateway:
+      enabled: true
+    routes:
+      enabled: true
+
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG

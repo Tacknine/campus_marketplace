@@ -1,0 +1,4 @@
+com\campus\marketplace\gateway\ApiGatewayApplication.class
+com\campus\marketplace\gateway\filter\JwtGatewayFilter.class
+com\campus\marketplace\gateway\config\SecurityConfig.class
+com\campus\marketplace\gateway\filter\JwtGatewayFilter$Config.class
