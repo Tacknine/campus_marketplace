@@ -1,0 +1,261 @@
+services:
+  # ============================================
+  # CONFIG SERVER
+  # ============================================
+  - type: web
+    name: config-server
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-config-server:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8888"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: EUREKA_CLIENT_ENABLED
+        value: "false"
+
+  # ============================================
+  # DISCOVERY SERVER (EUREKA)
+  # ============================================
+  - type: web
+    name: discovery-server
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-discovery-server:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8761"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+
+  # ============================================
+  # AUTH SERVICE
+  # ============================================
+  - type: web
+    name: auth-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-auth-service:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8081"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: SPRING_DATASOURCE_URL
+        sync: false  # Weka kwenye Dashboard
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: JWT_SECRET
+        sync: false
+
+  # ============================================
+  # PRODUCT SERVICE
+  # ============================================
+  - type: web
+    name: product-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-product-service:latest
+    plan: starter
+    envVars:
+      - key: SERVER_PORT
+        value: "8082"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+
+  # ============================================
+  # ORDER SERVICE
+  # ============================================
+  - type: web
+    name: order-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-order-service:latest
+    plan: starter
+    envVars:
+      - key: SERVER_PORT
+        value: "8083"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: order-service
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: USER_SERVICE_URL
+        value: http://auth-service:8081
+      - key: NOTIFICATION_SERVICE_URL
+        value: http://notification-service:8086
+
+  # ============================================
+  # PAYMENT SERVICE
+  # ============================================
+  - type: web
+    name: payment-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-payment-service:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8084"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: MPESA_BASE_URL
+        sync: false
+      - key: MPESA_CONSUMER_KEY
+        sync: false
+      - key: MPESA_CONSUMER_SECRET
+        sync: false
+      - key: MPESA_SHORT_CODE
+        sync: false
+      - key: MPESA_PASSKEY
+        sync: false
+      - key: MPESA_ENVIRONMENT
+        sync: false
+      - key: MPESA_CALLBACK_URL
+        sync: false
+
+  # ============================================
+  # TRACKING SERVICE
+  # ============================================
+  - type: web
+    name: tracking-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-tracking-service:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8085"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: SPRING_DATASOURCE_URL
+        sync: false
+      - key: SPRING_DATASOURCE_USERNAME
+        sync: false
+      - key: SPRING_DATASOURCE_PASSWORD
+        sync: false
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+
+  # ============================================
+  # NOTIFICATION SERVICE
+  # ============================================
+  - type: web
+    name: notification-service
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-notification-service:latest
+    plan: starter
+    envVars:
+      - key: SERVER_PORT
+        value: "8086"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: EUREKA_INSTANCE_HOSTNAME
+        value: notification-service
+      - key: SPRING_KAFKA_BOOTSTRAP_SERVERS
+        sync: false
+      - key: ORDER_SERVICE_URL
+        value: http://order-service:8083
+      - key: USER_SERVICE_URL
+        value: http://auth-service:8081
+      - key: MAIL_HOST
+        sync: false
+      - key: MAIL_PORT
+        sync: false
+      - key: MAIL_USERNAME
+        sync: false
+      - key: MAIL_PASSWORD
+        sync: false
+      - key: MAIL_FROM
+        sync: false
+
+  # ============================================
+  # API GATEWAY
+  # ============================================
+  - type: web
+    name: api-gateway
+    runtime: image
+    image:
+      url: docker.io/jina_lako_la_mtumiaji/campus-api-gateway:latest
+    plan: starter
+    envVars:
+      - key: PORT
+        value: "8080"
+      - key: SPRING_PROFILES_ACTIVE
+        value: prod
+      - key: SPRING_CLOUD_CONFIG_URI
+        value: http://config-server:8888
+      - key: EUREKA_CLIENT_SERVICEURL_DEFAULTZONE
+        value: http://discovery-server:8761/eureka/
+      - key: AUTH_SERVICE_URL
+        value: http://auth-service:8081
+      - key: PRODUCT_SERVICE_URL
+        value: http://product-service:8082
+      - key: ORDER_SERVICE_URL
+        value: http://order-service:8083
+      - key: PAYMENT_SERVICE_URL
+        value: http://payment-service:8084
+      - key: TRACKING_SERVICE_URL
+        value: http://tracking-service:8085
+      - key: NOTIFICATION_SERVICE_URL
+        value: http://notification-service:8086
