@@ -6,8 +6,8 @@ services:
     name: config-server
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-config-server:latest
-    plan: starter
+      url: docker.io/tacknine/campus-config-server:latest
+    plan: free
     envVars:
       - key: PORT
         value: "8888"
@@ -23,7 +23,7 @@ services:
     name: discovery-server
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-discovery-server:latest
+      url: docker.io/tacknine/campus-discovery-server:latest
     plan: starter
     envVars:
       - key: PORT
@@ -42,7 +42,7 @@ services:
     name: auth-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-auth-service:latest
+      url: docker.io/tacknine/campus-auth-service:latest
     plan: starter
     envVars:
       - key: PORT
@@ -71,7 +71,7 @@ services:
     name: product-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-product-service:latest
+      url: docker.io/tacknine/campus-product-service:latest
     plan: starter
     envVars:
       - key: SERVER_PORT
@@ -98,7 +98,7 @@ services:
     name: order-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-order-service:latest
+      url: docker.io/tacknine/campus-order-service:latest
     plan: starter
     envVars:
       - key: SERVER_PORT
@@ -131,7 +131,7 @@ services:
     name: payment-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-payment-service:latest
+      url: docker.io/tacknine/campus-payment-service:latest
     plan: starter
     envVars:
       - key: PORT
@@ -172,7 +172,7 @@ services:
     name: tracking-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-tracking-service:latest
+      url: docker.io/tacknine/campus-tracking-service:latest
     plan: starter
     envVars:
       - key: PORT
@@ -199,7 +199,7 @@ services:
     name: notification-service
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-notification-service:latest
+      url: docker.io/tacknine/campus-notification-service:latest
     plan: starter
     envVars:
       - key: SERVER_PORT
@@ -236,7 +236,7 @@ services:
     name: api-gateway
     runtime: image
     image:
-      url: docker.io/jina_lako_la_mtumiaji/campus-api-gateway:latest
+      url: docker.io/tacknine/campus-api-gateway:latest
     plan: starter
     envVars:
       - key: PORT
