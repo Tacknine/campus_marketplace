@@ -1,8 +1,27 @@
 package com.campus.marketplace.order.service.impl;
 
+import java.math.BigDecimal;
+import java.util.ArrayList;
+import java.util.List;
+import java.util.stream.Collectors;
+
+import org.slf4j.Logger;
+import org.slf4j.LoggerFactory;
+import org.springframework.beans.factory.annotation.Value;
+import org.springframework.http.HttpEntity;
+import org.springframework.http.HttpHeaders;
+import org.springframework.http.MediaType;
+import org.springframework.stereotype.Service;
+import org.springframework.transaction.annotation.Transactional;
+import org.springframework.web.client.HttpClientErrorException;
+import org.springframework.web.client.RestClientException;
+import org.springframework.web.client.RestTemplate;
+
 import com.campus.marketplace.order.dto.request.CreateOrderRequest;
 import com.campus.marketplace.order.dto.request.OrderItemRequest;
+import com.campus.marketplace.order.dto.request.StockAdjustmentRequest;
 import com.campus.marketplace.order.dto.response.OrderResponse;
+import com.campus.marketplace.order.dto.response.OrderSummaryResponse;
 import com.campus.marketplace.order.entity.Order;
 import com.campus.marketplace.order.entity.OrderItem;
 import com.campus.marketplace.order.entity.OrderStatus;
@@ -11,30 +30,37 @@ import com.campus.marketplace.order.event.producer.OrderEventProducer;
 import com.campus.marketplace.order.mapper.OrderMapper;
 import com.campus.marketplace.order.repository.OrderRepository;
 import com.campus.marketplace.order.service.OrderService;
-import org.springframework.stereotype.Service;
-import org.springframework.transaction.annotation.Transactional;
-import org.springframework.web.client.RestTemplate;
-import com.campus.marketplace.order.dto.request.StockAdjustmentRequest;
-
-import java.math.BigDecimal;
-import java.util.ArrayList;
-import java.util.List;
-import java.util.stream.Collectors;
 
 @Service
 public class OrderServiceImpl implements OrderService {
+
+    private static final Logger logger = LoggerFactory.getLogger(OrderServiceImpl.class);
 
     private final OrderRepository orderRepository;
     private final OrderEventProducer orderEventProducer;
     private final RestTemplate restTemplate;
 
-    // Product Service URL for stock management
-    private static final String PRODUCT_SERVICE_URL = "http://localhost:9096/api/products";
+    @Value("${product.service.url:http://product-service:8082/api/products}")
+    private String productServiceUrl;
 
-    public OrderServiceImpl(OrderRepository orderRepository, OrderEventProducer orderEventProducer) {
+    @Value("${payment.service.url:http://payment-service:8084}")
+    private String paymentServiceUrl;
+
+    @Value("${user.service.url:http://auth-service:8081}")
+    private String userServiceUrl;
+
+    public OrderServiceImpl(OrderRepository orderRepository,
+                            OrderEventProducer orderEventProducer) {
         this.orderRepository = orderRepository;
         this.orderEventProducer = orderEventProducer;
         this.restTemplate = new RestTemplate();
+    }
+
+    @Override
+    public List<OrderResponse> getAllOrders() {
+        return orderRepository.findAll().stream()
+                .map(OrderMapper::toOrderResponse)
+                .collect(Collectors.toList());
     }
 
     @Override
@@ -65,10 +91,7 @@ public class OrderServiceImpl implements OrderService {
         order.setTotalPrice(total);
 
         Order saved = orderRepository.save(order);
-
-        // Publish Order CREATED Event
-        publishOrderEvent(saved);
-
+        publishOrderEvent(saved, "ORDER_CREATED");
         return OrderMapper.toOrderResponse(saved);
     }
 
@@ -85,10 +108,8 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.ACCEPTED);
         Order saved = orderRepository.save(order);
 
-        // Publish ORDER_ACCEPTED Event (triggers Product stock reduction)
-        publishOrderEvent(saved);
+        publishOrderEvent(saved, "ORDER_ACCEPTED");
 
-        // ✅ Reduce stock in product service
         for (OrderItem item : order.getItems()) {
             decreaseProductStock(item.getProductId(), item.getQuantity());
         }
@@ -109,8 +130,116 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.REJECTED);
         Order saved = orderRepository.save(order);
 
-        publishOrderEvent(saved);
+        publishOrderEvent(saved, "ORDER_REJECTED");
         return OrderMapper.toOrderResponse(saved);
+    }
+
+    @Override
+    public OrderSummaryResponse getOrderSummary(Long orderId) {
+        Order order = findOrder(orderId);
+
+        List<OrderSummaryResponse.OrderItemSummary> items = order.getItems().stream()
+                .map(item -> OrderSummaryResponse.OrderItemSummary.builder()
+                        .id(item.getId())
+                        .productId(item.getProductId())
+                        .productName(item.getProductName())
+                        .price(item.getPrice())
+                        .quantity(item.getQuantity())
+                        .subtotal(item.getPrice().multiply(BigDecimal.valueOf(item.getQuantity())))
+                        .build())
+                .collect(Collectors.toList());
+
+        OrderSummaryResponse.PaymentSummary paymentSummary =
+                getPaymentSummary(orderId, order.getTotalPrice(), order.getStatus());
+
+        OrderSummaryResponse.BuyerSummary buyer = OrderSummaryResponse.BuyerSummary.builder()
+                .id(order.getBuyerId())
+                .phone(order.getContactPhone())
+                .build();
+
+        OrderSummaryResponse.SellerSummary seller = OrderSummaryResponse.SellerSummary.builder()
+                .id(order.getSellerId())
+                .build();
+
+        return OrderSummaryResponse.builder()
+                .orderId(order.getId())
+                .status(order.getStatus().name())
+                .totalPrice(order.getTotalPrice())
+                .deliveryAddress(order.getDeliveryAddress())
+                .contactPhone(order.getContactPhone())
+                .items(items)
+                .payment(paymentSummary)
+                .buyer(buyer)
+                .seller(seller)
+                .createdAt(order.getCreatedAt().toString())
+                .updatedAt(order.getUpdatedAt().toString())
+                .build();
+    }
+
+    private OrderSummaryResponse.PaymentSummary getPaymentSummary(
+            Long orderId,
+            BigDecimal orderTotal,
+            OrderStatus orderStatus
+    ) {
+        try {
+            PaymentApiResponse response = restTemplate.getForObject(
+                    paymentServiceUrl + "/api/payments/order/" + orderId,
+                    PaymentApiResponse.class
+            );
+            if (response == null || response.getData() == null) {
+                throw new IllegalStateException("Payment service returned no data for order " + orderId);
+            }
+
+            PaymentApiResponse.PaymentData payment = response.getData();
+            return OrderSummaryResponse.PaymentSummary.builder()
+                    .method(payment.getMethod())
+                    .status(payment.getStatus())
+                    .amount(payment.getAmount())
+                    .transactionId(payment.getTransactionReference())
+                    .build();
+        } catch (HttpClientErrorException.NotFound e) {
+            return paymentFallback(orderTotal, orderStatus);
+        } catch (RestClientException e) {
+            logger.warn("Unable to load payment details for order {}: {}", orderId, e.getMessage());
+            return paymentFallback(orderTotal, orderStatus);
+        }
+    }
+
+    private OrderSummaryResponse.PaymentSummary paymentFallback(
+            BigDecimal orderTotal,
+            OrderStatus orderStatus
+    ) {
+        boolean completed = OrderStatus.PAYMENT_COMPLETED.equals(orderStatus);
+        return OrderSummaryResponse.PaymentSummary.builder()
+                .method(completed ? "RECORDED" : "NOT_STARTED")
+                .status(completed ? "COMPLETED" : "PENDING")
+                .amount(orderTotal)
+                .build();
+    }
+
+    private static class PaymentApiResponse {
+        private PaymentData data;
+
+        public PaymentData getData() { return data; }
+        public void setData(PaymentData data) { this.data = data; }
+
+        private static class PaymentData {
+            private BigDecimal amount;
+            private String status;
+            private String method;
+            private String transactionReference;
+
+            public BigDecimal getAmount() { return amount; }
+            public void setAmount(BigDecimal amount) { this.amount = amount; }
+            public String getStatus() { return status; }
+            public void setStatus(String status) { this.status = status; }
+            public String getMethod() { return method; }
+            public void setMethod(String method) { this.method = method; }
+            public String getTransactionReference() { return transactionReference; }
+            public void setTransactionReference(String transactionReference) {
+                this.transactionReference = transactionReference;
+            }
+        }
     }
 
     @Override
@@ -126,9 +255,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.DELIVERING);
         Order saved = orderRepository.save(order);
 
-        // Publish ORDER_DELIVERING event
-        publishOrderEvent(saved);
-
+        publishOrderEvent(saved, "ORDER_DELIVERED");
         return OrderMapper.toOrderResponse(saved);
     }
 
@@ -145,9 +272,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.COMPLETED);
         Order saved = orderRepository.save(order);
 
-        // Publish ORDER_COMPLETED event
-        publishOrderEvent(saved);
-
+        publishOrderEvent(saved, "ORDER_COMPLETED");
         return OrderMapper.toOrderResponse(saved);
     }
 
@@ -163,7 +288,6 @@ public class OrderServiceImpl implements OrderService {
             throw new RuntimeException("Cannot cancel order which is in delivery or completed.");
         }
 
-        // ✅ RESTORE STOCK if order was already accepted (stock already deducted)
         if (order.getStatus() == OrderStatus.ACCEPTED) {
             for (OrderItem item : order.getItems()) {
                 increaseProductStock(item.getProductId(), item.getQuantity());
@@ -173,7 +297,7 @@ public class OrderServiceImpl implements OrderService {
         order.setStatus(OrderStatus.CANCELLED);
         Order saved = orderRepository.save(order);
 
-        publishOrderEvent(saved);
+        publishOrderEvent(saved, "ORDER_CANCELLED");
         return OrderMapper.toOrderResponse(saved);
     }
 
@@ -215,51 +339,92 @@ public class OrderServiceImpl implements OrderService {
         }
     }
 
-    // ✅ Helper method to decrease stock (when order is accepted)
     private void decreaseProductStock(Long productId, Integer quantity) {
         try {
-            String url = PRODUCT_SERVICE_URL + "/" + productId + "/stock";
+            String url = productServiceUrl + "/" + productId + "/stock";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-User-Role", "ROLE_SELLER");
+            headers.set("X-User-Id", "4");
+
             StockAdjustmentRequest request = new StockAdjustmentRequest();
             request.setQuantity(quantity);
             request.setType("OUT");
             request.setReason("Order accepted - stock reserved");
 
-            restTemplate.postForObject(url, request, Object.class);
-            System.out.println("Stock decreased for product: " + productId + ", quantity: " + quantity);
+            HttpEntity<StockAdjustmentRequest> entity = new HttpEntity<>(request, headers);
+            restTemplate.postForObject(url, entity, Object.class);
+            logger.info("✅ Stock decreased for product: {}, quantity: {}", productId, quantity);
         } catch (Exception e) {
-            System.err.println("Failed to decrease stock: " + e.getMessage());
+            logger.error("❌ Failed to decrease stock: {}", e.getMessage(), e);
         }
     }
 
-    // ✅ Helper method to increase stock (when order is cancelled/rejected)
     private void increaseProductStock(Long productId, Integer quantity) {
         try {
-            String url = PRODUCT_SERVICE_URL + "/" + productId + "/stock";
+            String url = productServiceUrl + "/" + productId + "/stock";
+
+            HttpHeaders headers = new HttpHeaders();
+            headers.setContentType(MediaType.APPLICATION_JSON);
+            headers.set("X-User-Role", "ROLE_SELLER");
+            headers.set("X-User-Id", "4");
+
             StockAdjustmentRequest request = new StockAdjustmentRequest();
             request.setQuantity(quantity);
             request.setType("IN");
             request.setReason("Order cancelled - stock restored");
 
-            restTemplate.postForObject(url, request, Object.class);
-            System.out.println("Stock restored for product: " + productId + ", quantity: " + quantity);
+            HttpEntity<StockAdjustmentRequest> entity = new HttpEntity<>(request, headers);
+            restTemplate.postForObject(url, entity, Object.class);
+            logger.info("✅ Stock restored for product: {}, quantity: {}", productId, quantity);
         } catch (Exception e) {
-            System.err.println("Failed to restore stock: " + e.getMessage());
+            logger.error("❌ Failed to restore stock: {}", e.getMessage(), e);
         }
     }
 
-    private void publishOrderEvent(Order order) {
+    // ================== PUBLISH EVENT ==================
+    private void publishOrderEvent(Order order, String eventType) {
         List<OrderEvent.OrderItemDto> items = order.getItems().stream()
-                .map(item -> new OrderEvent.OrderItemDto(item.getProductId(), item.getQuantity()))
+                .map(item -> new OrderEvent.OrderItemDto(
+                        item.getProductId(),
+                        item.getProductName(),
+                        item.getPrice(),
+                        item.getQuantity()))
                 .collect(Collectors.toList());
 
+        String buyerEmail  = fetchUserEmail(order.getBuyerId());
+        String sellerEmail = fetchUserEmail(order.getSellerId());
+
         OrderEvent event = new OrderEvent(
+                eventType,
                 order.getId(),
                 order.getBuyerId(),
                 order.getSellerId(),
+                buyerEmail,
+                sellerEmail,
                 order.getStatus().name(),
                 order.getTotalPrice(),
+                order.getDeliveryAddress(),
+                order.getContactPhone(),
                 items
         );
+
+        logger.info("📤 Publishing event: type={}, orderId={}, buyerEmail={}, sellerEmail={}",
+                eventType, order.getId(), buyerEmail, sellerEmail);
+
         orderEventProducer.sendOrderEvent(event);
+    }
+
+    private String fetchUserEmail(Long userId) {
+        if (userId == null) return null;
+        try {
+            return restTemplate.getForObject(
+                    userServiceUrl + "/api/users/" + userId + "/email",
+                    String.class);
+        } catch (Exception e) {
+            logger.warn("⚠️ Failed to fetch email for user {}: {}", userId, e.getMessage());
+            return null;
+        }
     }
 }

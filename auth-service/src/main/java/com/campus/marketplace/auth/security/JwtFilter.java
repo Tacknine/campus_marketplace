@@ -1,10 +1,9 @@
 package com.campus.marketplace.auth.security;
 
-import io.jsonwebtoken.Claims;
-import jakarta.servlet.FilterChain;
-import jakarta.servlet.ServletException;
-import jakarta.servlet.http.HttpServletRequest;
-import jakarta.servlet.http.HttpServletResponse;
+import java.io.IOException;
+import java.util.Arrays;
+import java.util.List;
+
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.lang.NonNull;
@@ -15,8 +14,10 @@ import org.springframework.security.web.authentication.WebAuthenticationDetailsS
 import org.springframework.stereotype.Component;
 import org.springframework.web.filter.OncePerRequestFilter;
 
-import java.io.IOException;
-import java.util.List;
+import jakarta.servlet.FilterChain;
+import jakarta.servlet.ServletException;
+import jakarta.servlet.http.HttpServletRequest;
+import jakarta.servlet.http.HttpServletResponse;
 
 @Component
 public class JwtFilter extends OncePerRequestFilter {
@@ -25,6 +26,27 @@ public class JwtFilter extends OncePerRequestFilter {
 
     private final JwtUtil jwtUtil;
     private final UserDetailsServiceImpl userDetailsService;
+
+    // ============================================================
+    // PUBLIC ENDPOINTS - No JWT validation required
+    // ============================================================
+    private static final List<String> PUBLIC_ENDPOINTS = Arrays.asList(
+        "/api/auth/login",
+        "/api/auth/register",
+        "/api/auth/refresh",
+        "/api/auth/forgot-password",
+        "/api/auth/reset-password",
+        "/actuator/health",
+        "/v3/api-docs",
+        "/swagger-ui.html"
+    );
+
+    private static final List<String> PUBLIC_PATH_PREFIXES = Arrays.asList(
+        "/v3/api-docs/",
+        "/swagger-ui/",
+        "/swagger-resources/",
+        "/webjars/"
+    );
 
     public JwtFilter(JwtUtil jwtUtil, UserDetailsServiceImpl userDetailsService) {
         this.jwtUtil = jwtUtil;
@@ -36,14 +58,17 @@ public class JwtFilter extends OncePerRequestFilter {
                                     @NonNull HttpServletResponse response,
                                     @NonNull FilterChain filterChain) throws ServletException, IOException {
 
-        final String authHeader = request.getHeader("Authorization");
         final String path = request.getServletPath();
 
-        // Skip JWT validation for public endpoints
-        if (path.contains("/auth/login") || path.contains("/auth/register") || path.contains("/auth/refresh")) {
+        // ============================================================
+        // SKIP JWT VALIDATION FOR PUBLIC ENDPOINTS
+        // ============================================================
+        if (isPublicEndpoint(path)) {
             filterChain.doFilter(request, response);
             return;
         }
+
+        final String authHeader = request.getHeader("Authorization");
 
         String username = null;
         String jwt = null;
@@ -82,5 +107,26 @@ public class JwtFilter extends OncePerRequestFilter {
         }
 
         filterChain.doFilter(request, response);
+    }
+
+    // ============================================================
+    // CHECK IF ENDPOINT IS PUBLIC
+    // ============================================================
+    private boolean isPublicEndpoint(String path) {
+        // Check exact matches
+        for (String endpoint : PUBLIC_ENDPOINTS) {
+            if (path.equals(endpoint)) {
+                return true;
+            }
+        }
+
+        // Check path prefixes
+        for (String prefix : PUBLIC_PATH_PREFIXES) {
+            if (path.startsWith(prefix)) {
+                return true;
+            }
+        }
+
+        return false;
     }
 }

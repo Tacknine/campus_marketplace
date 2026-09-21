@@ -11,11 +11,12 @@ public class ProductResponse {
     private Long categoryId;
     private String categoryName;
     private Long sellerId;
+    private String imageUrl;
 
     public ProductResponse() {
     }
 
-    public ProductResponse(Long id, String name, String description, BigDecimal price, Integer stockQuantity, Long categoryId, String categoryName, Long sellerId) {
+    public ProductResponse(Long id, String name, String description, BigDecimal price, Integer stockQuantity, Long categoryId, String categoryName, Long sellerId, String imageUrl) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -24,6 +25,7 @@ public class ProductResponse {
         this.categoryId = categoryId;
         this.categoryName = categoryName;
         this.sellerId = sellerId;
+        this.imageUrl = imageUrl;
     }
 
     public Long getId() {
@@ -41,6 +43,19 @@ public class ProductResponse {
     public void setName(String name) {
         this.name = name;
     }
+
+
+
+
+ public String getImageUrl() {
+        return imageUrl;
+    }
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
+
+ 
 
     public String getDescription() {
         return description;

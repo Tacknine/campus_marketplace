@@ -1,5 +1,106 @@
+server:
+  port: ${PAYMENT_SERVICE_PORT:8084}
+
 spring:
   application:
     name: payment-service
-  config:
-    import: optional:configserver:http://localhost:8888
+  cloud:
+    config:
+      enabled: false
+    discovery:
+      enabled: false
+
+  # ============================================================
+  # DATABASE CONFIGURATION
+  # ============================================================
+  datasource:
+    url: jdbc:mariadb://${DB_HOST:mariadb}:${DB_PORT:3306}/${DB_PAYMENT_NAME:payment_db}
+    username: ${DB_USERNAME:root}
+    password: ${DB_ROOT_PASSWORD:12345678}
+    driver-class-name: org.mariadb.jdbc.Driver
+  jpa:
+    hibernate:
+      ddl-auto: update
+    database-platform: org.hibernate.dialect.MariaDBDialect
+    show-sql: true
+    properties:
+      hibernate:
+        format_sql: true
+  flyway:
+    enabled: false
+
+  # ============================================================
+  # KAFKA CONFIGURATION
+  # ============================================================
+  kafka:
+    bootstrap-servers: ${KAFKA_BOOTSTRAP_SERVERS:kafka:9092}
+    consumer:
+      group-id: payment-service-group
+      auto-offset-reset: earliest
+      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
+      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
+      properties:
+        spring.json.trusted.packages: "*"
+    producer:
+      key-serializer: org.apache.kafka.common.serialization.StringSerializer
+      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    listener:
+      missing-topics-fatal: false
+
+# ============================================================
+# EUREKA DISCOVERY - IM ZIMWA KWA SASA
+# ============================================================
+eureka:
+  client:
+    enabled: false
+    register-with-eureka: false
+    fetch-registry: false
+
+# ============================================================
+# PAYMENT GATEWAY CONFIGURATION
+# ============================================================
+payment:
+  gateway:
+    # --------------------------------------------------------
+    # M-PESA (Safaricom Kenya Sandbox)
+    # --------------------------------------------------------
+    mpesa:
+      base-url: ${MPESA_BASE_URL:https://sandbox.safaricom.co.ke}
+      consumer-key: ${MPESA_CONSUMER_KEY:6AfbHvGriUlBQMLTCBLfW4T8FszZyJbpT6QEAfWhhFC1MMGj}
+      consumer-secret: ${MPESA_CONSUMER_SECRET:r6eg20bsvWk8ZNVRDk5jBN1FPFAMCZSmnPdvYHTg5RO4m9xKsAJRQCEnwMA6Fbhj}
+      short-code: ${MPESA_SHORT_CODE:174379}
+      passkey: ${MPESA_PASSKEY:bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919}
+      callback-url: ${MPESA_CALLBACK_URL:https://swaddling-footing-antirust.ngrok-free.dev/api/payments/mpesa/callback}
+      environment: ${MPESA_ENVIRONMENT:sandbox}
+
+    # --------------------------------------------------------
+    # KORAPAY (Tanzania - Sandbox/Test Mode)
+    # --------------------------------------------------------
+    korapay:
+      base-url: ${KORAPAY_BASE_URL:https://api.korapay.com}
+      public-key: ${KORAPAY_PUBLIC_KEY:pk_test_6CzVskBCmyGZb1ScZqGARdzGxaD4NkE8zecwEowf}
+      secret-key: ${KORAPAY_SECRET_KEY:sk_test_qaCR39Xu1TEuUbnVkGNLaX5JBTyTqtS84bKPY5dc}
+      encryption-key: ${KORAPAY_ENCRYPTION_KEY:hVfkgTd6Ym5zZS3nMw5SCCuirXk6idLD}
+      callback-url: ${KORAPAY_CALLBACK_URL:https://swaddling-footing-antirust.ngrok-free.dev/api/payments/korapay/callback}
+
+# ============================================================
+# LOGGING
+# ============================================================
+logging:
+  level:
+    com.campus.marketplace.payment: DEBUG
+    org.springframework.kafka: WARN
+    org.apache.kafka: WARN
+    org.apache.kafka.clients: WARN
+
+# ============================================================
+# MANAGEMENT / ACTUATOR
+# ============================================================
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always

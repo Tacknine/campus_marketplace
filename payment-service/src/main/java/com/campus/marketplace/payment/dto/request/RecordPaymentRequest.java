@@ -19,14 +19,18 @@ public class RecordPaymentRequest {
 
     private String transactionReference;
 
+    // Add phoneNumber for M-Pesa
+    private String phoneNumber;  // <--- HAPA NYONGEZA
+
     public RecordPaymentRequest() {
     }
 
-    public RecordPaymentRequest(Long orderId, BigDecimal amount, String method, String transactionReference) {
+    public RecordPaymentRequest(Long orderId, BigDecimal amount, String method, String transactionReference, String phoneNumber) {
         this.orderId = orderId;
         this.amount = amount;
         this.method = method;
         this.transactionReference = transactionReference;
+        this.phoneNumber = phoneNumber;
     }
 
     public Long getOrderId() {
@@ -59,5 +63,13 @@ public class RecordPaymentRequest {
 
     public void setTransactionReference(String transactionReference) {
         this.transactionReference = transactionReference;
+    }
+
+    public String getPhoneNumber() {  // <--- HAPA GETTER
+        return phoneNumber;
+    }
+
+    public void setPhoneNumber(String phoneNumber) {  // <--- HAPA SETTER
+        this.phoneNumber = phoneNumber;
     }
 }

@@ -10,7 +10,7 @@ public class ProductRequest {
 
     @NotBlank(message = "Product name is required")
     private String name;
-
+    private String imageUrl;
     private String description;
 
     @NotNull(message = "Price is required")
@@ -27,13 +27,18 @@ public class ProductRequest {
     public ProductRequest() {
     }
 
-    public ProductRequest(String name, String description, BigDecimal price, Integer stockQuantity, Long categoryId) {
+    public ProductRequest(String name, String description, BigDecimal price, Integer stockQuantity, Long categoryId, String imageUrl) {
         this.name = name;
         this.description = description;
         this.price = price;
         this.stockQuantity = stockQuantity;
         this.categoryId = categoryId;
+        this.imageUrl = imageUrl;
     }
+   
+    public String getImageUrl() { return imageUrl; }
+    public void setImageUrl(String imageUrl) { this.imageUrl = imageUrl; }
+
 
     public String getName() {
         return name;

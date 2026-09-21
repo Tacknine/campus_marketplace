@@ -1,8 +1,17 @@
 package com.campus.marketplace.auth.wrapper;
 
+import io.swagger.v3.oas.annotations.media.Schema;
+
+@Schema(description = "Standard API Response")
 public class ApiResponse<T> {
+
+    @Schema(description = "Success flag", example = "true")
     private boolean success;
+
+    @Schema(description = "Response message", example = "Operation successful")
     private String message;
+
+    @Schema(description = "Response data")
     private T data;
 
     public ApiResponse() {

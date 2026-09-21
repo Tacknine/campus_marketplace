@@ -9,7 +9,7 @@ import java.util.Date;
 import java.util.Map;
 
 @RestController
-@RequestMapping("/api/requests")
+@RequestMapping("/requests")
 public class RequestController {
 
     @Autowired

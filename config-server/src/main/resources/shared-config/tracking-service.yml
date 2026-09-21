@@ -2,24 +2,23 @@ server:
   port: 8085
 
 spring:
+  application:
+    name: tracking-service
   datasource:
-    url: jdbc:mariadb://localhost:3306/tracking_db
+    url: jdbc:mariadb://mariadb:3306/tracking_db
     username: root
     password: 12345678
     driver-class-name: org.mariadb.jdbc.Driver
   flyway:
-    enabled: true
-    baseline-on-migrate: true
-    out-of-order: true
+    enabled: false
   kafka:
-    bootstrap-servers: localhost:9092
-    consumer:
-      group-id: tracking-service-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.springframework.kafka.support.serializer.JsonDeserializer
-      properties:
-        spring.json.trusted.packages: "*"
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
+    bootstrap-servers: kafka:9092
+
+eureka:
+  client:
+    serviceUrl:
+      defaultZone: http://discovery-server:8761/eureka/
+    fetch-registry: true
+    register-with-eureka: true
+  instance:
+    prefer-ip-address: true

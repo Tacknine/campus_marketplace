@@ -1,12 +1,16 @@
 package com.campus.marketplace.auth.dto.request;
 
+import io.swagger.v3.oas.annotations.media.Schema;
 import jakarta.validation.constraints.NotBlank;
 
+@Schema(description = "Login Request")
 public class LoginRequest {
 
+    @Schema(description = "Username", example = "johnstudent", required = true)
     @NotBlank(message = "Username cannot be blank")
     private String username;
 
+    @Schema(description = "Password", example = "password123", required = true)
     @NotBlank(message = "Password cannot be blank")
     private String password;
 

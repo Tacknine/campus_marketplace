@@ -16,14 +16,34 @@
     <description>Eureka Discovery Server for Campus Marketplace</description>
 
     <dependencies>
+        <!-- Eureka Server -->
         <dependency>
             <groupId>org.springframework.cloud</groupId>
             <artifactId>spring-cloud-starter-netflix-eureka-server</artifactId>
         </dependency>
+        
+        <!-- Spring Boot Actuator -->
         <dependency>
             <groupId>org.springframework.boot</groupId>
             <artifactId>spring-boot-starter-actuator</artifactId>
         </dependency>
+        
+        <!-- Spring Boot Web (Inahitajika kwa Eureka Dashboard) -->
+        <dependency>
+            <groupId>org.springframework.boot</groupId>
+            <artifactId>spring-boot-starter-web</artifactId>
+        </dependency>
+        
+        <!-- Spring Cloud Config Client (Kama unataka kuunganisha na Config Server) -->
+        <dependency>
+            <groupId>org.springframework.cloud</groupId>
+            <artifactId>spring-cloud-starter-config</artifactId>
+        </dependency>
+        <dependency>
+        <groupId>com.netflix.eureka</groupId>
+        <artifactId>eureka-core</artifactId>
+        <version>2.0.4</version>
+    </dependency>
     </dependencies>
 
     <build>

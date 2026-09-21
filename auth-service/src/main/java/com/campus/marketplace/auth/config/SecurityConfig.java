@@ -51,8 +51,38 @@ public class SecurityConfig {
         http.csrf(AbstractHttpConfigurer::disable)
                 .sessionManagement(session -> session.sessionCreationPolicy(SessionCreationPolicy.STATELESS))
                 .authorizeHttpRequests(auth -> auth
-                        .requestMatchers("/auth/register", "/auth/login", "/auth/refresh").permitAll()
+                        // ============================================================
+                        // PUBLIC ENDPOINTS (No authentication required)
+                        // ============================================================
+                        // Auth endpoints
+                        .requestMatchers(
+                                "/api/auth/register",
+                                "/api/auth/login",
+                                "/api/auth/refresh",
+                                "/api/auth/forgot-password",
+                                "/api/auth/reset-password"
+                        ).permitAll()
+
+                        // ⬇️ ONGEZA HII: User endpoints (kwa service-to-service)
+                        .requestMatchers("/api/users/**").permitAll()
+
+                        // Actuator endpoints
                         .requestMatchers("/actuator/**").permitAll()
+
+                        // ============================================================
+                        // SWAGGER / OPENAPI ENDPOINTS (No authentication required)
+                        // ============================================================
+                        .requestMatchers(
+                                "/v3/api-docs/**",
+                                "/swagger-ui/**",
+                                "/swagger-ui.html",
+                                "/swagger-resources/**",
+                                "/webjars/**"
+                        ).permitAll()
+
+                        // ============================================================
+                        // ALL OTHER ENDPOINTS (Authentication required)
+                        // ============================================================
                         .anyRequest().authenticated()
                 );
 

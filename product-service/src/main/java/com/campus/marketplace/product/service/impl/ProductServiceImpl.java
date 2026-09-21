@@ -59,6 +59,7 @@ public class ProductServiceImpl implements ProductService {
         product.setStockQuantity(request.getStockQuantity());
         product.setCategory(category);
         product.setSellerId(sellerId);
+        product.setImageUrl(request.getImageUrl());
 
         Product saved = productRepository.save(product);
 
@@ -162,6 +163,7 @@ public class ProductServiceImpl implements ProductService {
         product.setDescription(request.getDescription());
         product.setPrice(request.getPrice());
         product.setStockQuantity(request.getStockQuantity());
+        product.setImageUrl(request.getImageUrl());
 
         if (request.getCategoryId() != null) {
             Category category = categoryRepository.findById(request.getCategoryId())

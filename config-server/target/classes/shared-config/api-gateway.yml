@@ -1,0 +1,196 @@
+spring:
+  cloud:
+    gateway:
+      discovery:
+        locator:
+          enabled: true  # ← Weka true ili kutumia service discovery
+          lower-case-service-id: true
+      routes:
+        # ============================================================
+        # AUTH SERVICE - Public endpoints (No JWT required)
+        # ============================================================
+        - id: auth-service-login
+          uri: lb://AUTH-SERVICE  # ← Badilisha kutoka http://auth-service:8081
+          predicates:
+            - Path=/api/auth/login
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-register
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/register
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-refresh
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/refresh
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-forgot-password
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/forgot-password
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-reset-password
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/reset-password
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-logout
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/logout
+            - Method=POST
+          filters:
+            - StripPrefix=0
+            - name: JwtGatewayFilterFactory
+
+        - id: auth-service-me
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/me
+            - Method=GET
+          filters:
+            - StripPrefix=0
+            - name: JwtGatewayFilterFactory
+
+        - id: auth-service-change-password
+          uri: lb://AUTH-SERVICE
+          predicates:
+            - Path=/api/auth/change-password
+            - Method=PUT
+          filters:
+            - StripPrefix=0
+            - name: JwtGatewayFilterFactory
+
+        # ============================================================
+        # PRODUCT SERVICE - GET public
+        # ============================================================
+        - id: product-service-public
+          uri: lb://PRODUCT-SERVICE
+          predicates:
+            - Path=/api/products/**
+            - Method=GET
+          filters:
+            - StripPrefix=1
+
+        # ============================================================
+        # PRODUCT SERVICE - CRUD secured
+        # ============================================================
+        - id: product-service-secured
+          uri: lb://PRODUCT-SERVICE
+          predicates:
+            - Path=/api/products/**
+            - Method=POST,PUT,DELETE,PATCH
+          filters:
+            - StripPrefix=1
+            - name: JwtGatewayFilterFactory
+
+        # ============================================================
+        # ORDER SERVICE - ALL SECURED
+        # ============================================================
+        - id: order-service
+          uri: lb://ORDER-SERVICE
+          predicates:
+            - Path=/api/orders/**
+          filters:
+            - StripPrefix=1
+            - name: JwtGatewayFilterFactory
+
+        # ============================================================
+        # PAYMENT SERVICE - ALL SECURED
+        # ============================================================
+        - id: payment-service
+          uri: lb://PAYMENT-SERVICE
+          predicates:
+            - Path=/api/payments/**
+          filters:
+            - StripPrefix=1
+            - name: JwtGatewayFilterFactory
+
+        # ============================================================
+        # TRACKING SERVICE - Public
+        # ============================================================
+        - id: tracking-service-public
+          uri: lb://TRACKING-SERVICE
+          predicates:
+            - Path=/api/tracking/public/**
+            - Method=GET
+          filters:
+            - StripPrefix=1
+
+        # ============================================================
+        # TRACKING SERVICE - Secured
+        # ============================================================
+        - id: tracking-service-secured
+          uri: lb://TRACKING-SERVICE
+          predicates:
+            - Path=/api/tracking/**
+            - Method=POST,PUT,DELETE
+          filters:
+            - StripPrefix=1
+            - name: JwtGatewayFilterFactory
+
+        # ============================================================
+        # CATEGORY SERVICE - Public GET
+        # ============================================================
+        - id: category-service-public
+          uri: lb://CATEGORY-SERVICE
+          predicates:
+            - Path=/api/categories/**
+            - Method=GET
+          filters:
+            - StripPrefix=1
+
+        # ============================================================
+        # CATEGORY SERVICE - Secured CRUD
+        # ============================================================
+        - id: category-service-secured
+          uri: lb://CATEGORY-SERVICE
+          predicates:
+            - Path=/api/categories/**
+            - Method=POST,PUT,DELETE,PATCH
+          filters:
+            - StripPrefix=1
+            - name: JwtGatewayFilterFactory
+
+server:
+  port: 8080
+
+# JWT Configuration
+jwt:
+  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
+  expiration: 86400000  # 24 hours
+  refresh-expiration: 604800000  # 7 days
+
+# Actuator endpoints
+management:
+  endpoints:
+    web:
+      exposure:
+        include: "*"
+  endpoint:
+    gateway:
+      enabled: true
+    routes:
+      enabled: true
+
+# Logging
+logging:
+  level:
+    org.springframework.cloud.gateway: DEBUG
+    org.springframework.cloud.gateway.route.RouteDefinitionRouteLocator: INFO
+    com.campus.marketplace.gateway: DEBUG

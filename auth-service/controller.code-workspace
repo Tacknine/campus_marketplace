@@ -1,0 +1,25 @@
+{
+	"folders": [
+		{
+			"path": "../product-service/src/main/java/com/campus/marketplace/product/controller"
+		},
+		{
+			"path": "../product-service/src/main/java/com/campus/marketplace/product/service"
+		},
+		{
+			"path": "../order-service"
+		},
+		{
+			"path": "../payment-service/src/main/java/com/campus/marketplace/payment/controller"
+		},
+		{
+			"path": "../api-gateway"
+		},
+		{
+			"path": "../payment-service"
+		}
+	],
+	"settings": {
+		"liveServer.settings.multiRootWorkspaceName": "controller"
+	}
+}

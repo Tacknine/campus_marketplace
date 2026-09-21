@@ -25,19 +25,26 @@ public class PaymentEventConsumer {
 
     @KafkaListener(topics = "payment-events", groupId = "order-service-group")
     public void consumePaymentEvent(String message) {
-        logger.info("Received payment event message: {}", message);
+        logger.info("📨 Received payment event message: {}", message);
+        
         try {
             @SuppressWarnings("unchecked")
             Map<String, Object> event = objectMapper.readValue(message, Map.class);
+            
             Long orderId = Long.valueOf(event.get("orderId").toString());
             String status = (String) event.get("status");
-
+            
+            logger.info("📋 Processing payment for order: {}, status: {}", orderId, status);
+            
             if ("PAYMENT_COMPLETED".equalsIgnoreCase(status) || "COMPLETED".equalsIgnoreCase(status)) {
-                logger.info("Payment completed for Order ID: {}. Updating order status.", orderId);
                 orderService.updateOrderStatus(orderId, OrderStatus.PAYMENT_COMPLETED);
+                logger.info("✅ Order {} updated to PAYMENT_COMPLETED", orderId);
+            } else {
+                logger.warn("⚠️ Unknown status: {}, skipping update", status);
             }
+            
         } catch (Exception e) {
-            logger.error("Error processing payment event: {}", message, e);
+            logger.error("❌ Failed to process payment event: {}", e.getMessage(), e);
         }
     }
 }

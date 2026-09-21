@@ -24,6 +24,9 @@ public class Product {
     @Column(name = "stock_quantity", nullable = false)
     private Integer stockQuantity;
 
+    @Column(name = "image_url", length = 500)
+    private String imageUrl;
+
     @ManyToOne(fetch = FetchType.LAZY)
     @JoinColumn(name = "category_id", nullable = false)
     private Category category;
@@ -51,7 +54,7 @@ public class Product {
     public Product() {
     }
 
-    public Product(Long id, String name, String description, BigDecimal price, Integer stockQuantity, Category category, Long sellerId) {
+    public Product(Long id, String name, String description, BigDecimal price, Integer stockQuantity, Category category, Long sellerId, String imageUrl) {
         this.id = id;
         this.name = name;
         this.description = description;
@@ -59,6 +62,7 @@ public class Product {
         this.stockQuantity = stockQuantity;
         this.category = category;
         this.sellerId = sellerId;
+        this.imageUrl = imageUrl;
     }
 
     public Long getId() {
@@ -68,7 +72,14 @@ public class Product {
     public void setId(Long id) {
         this.id = id;
     }
+    public String getImageUrl() {
+        return imageUrl;
+    }
 
+
+    public void setImageUrl(String imageUrl) {
+        this.imageUrl = imageUrl;
+    }
     public String getName() {
         return name;
     }

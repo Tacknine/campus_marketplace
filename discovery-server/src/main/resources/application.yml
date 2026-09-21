@@ -1,15 +1,20 @@
 server:
   port: 8761
 
+spring:
+  application:
+    name: discovery-server
+  cloud:
+    config:
+      enabled: false  # <--- ONGEZA HII!
+      main:
+            allow-circular-references :true
 eureka:
   instance:
-    hostname: localhost
+    hostname: discovery-server
+    prefer-ip-address: true
   client:
     register-with-eureka: false
     fetch-registry: false
     service-url:
-      defaultZone: http://${eureka.instance.hostname}:${server.port}/eureka/
-
-spring:
-  application:
-    name: discovery-server
+      defaultZone: http://discovery-server:8761/eureka/

@@ -10,6 +10,7 @@ public class ProductMapper {
             return null;
         }
         return new ProductResponse(
+
                 product.getId(),
                 product.getName(),
                 product.getDescription(),
@@ -17,7 +18,8 @@ public class ProductMapper {
                 product.getStockQuantity(),
                 product.getCategory() != null ? product.getCategory().getId() : null,
                 product.getCategory() != null ? product.getCategory().getName() : null,
-                product.getSellerId()
+                product.getSellerId(),
+                product.getImageUrl()
         );
     }
 }

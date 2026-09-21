@@ -4,40 +4,65 @@ server:
 spring:
   application:
     name: payment-service
-
+  cloud:
+    config:
+      enabled: false
   datasource:
-    url: jdbc:mariadb://localhost:3306/payment_db
+    url: jdbc:mariadb://mariadb:3306/payment_db
     username: root
     password: 12345678
     driver-class-name: org.mariadb.jdbc.Driver
-
   jpa:
     hibernate:
       ddl-auto: update
     database-platform: org.hibernate.dialect.MariaDBDialect
     show-sql: true
-
   flyway:
     enabled: false
-
   kafka:
-    bootstrap-servers: localhost:9092
-    producer:
-      key-serializer: org.apache.kafka.common.serialization.StringSerializer
-      value-serializer: org.springframework.kafka.support.serializer.JsonSerializer
-    consumer:
-      group-id: payment-service-group
-      auto-offset-reset: earliest
-      key-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      value-deserializer: org.apache.kafka.common.serialization.StringDeserializer
-      properties:
-        spring.json.trusted.packages: "*"
+    bootstrap-servers: kafka:9092
 
 eureka:
   client:
-    service-url:
-      defaultZone: http://localhost:8761/eureka/
+    serviceUrl:
+      defaultZone: http://discovery-server:8761/eureka/
     fetch-registry: true
     register-with-eureka: true
+  instance:
+    prefer-ip-address: true
 
-spring.cloud.config.enabled: false
+payment:
+  gateway:
+    mpesa:
+      base-url: https://sandbox.safaricom.co.ke
+      consumer-key: 10e1feB1hnrZGOR12bChwIlumvirs4dpQHMScRoSVqQySJ0M
+      consumer-secret: cXC1rfaiIRYFTDgU4MwPlFf9TFIYS3MMQeVazxEiNLoKzwAJ1ccrTYyfoNme8xbk
+      short-code: 174379
+      passkey: bfb279f9aa9bdbcf158e97dd71a467cd2e0c893059b10f78e6b72ada1ed2c919
+      # Badilisha hii:
+      callback-url: http://payment-service:8084/api/payments/mpesa/callback
+      environment: sandbox
+
+logging:
+  level:
+    com.campus.marketplace.payment: DEBUG
+
+management:
+  endpoints:
+    web:
+      exposure:
+        include: health,info,metrics
+  endpoint:
+    health:
+      show-details: always
+
+
+
+
+
+
+
+
+
+
+ 

@@ -8,9 +8,28 @@ import org.springframework.kafka.config.TopicBuilder;
 @Configuration
 public class KafkaTopicConfig {
 
-    @Bean
+    @Bean(name = "paymentKafkaTopicConfig")
     public NewTopic paymentEventsTopic() {
         return TopicBuilder.name("payment-events")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    // ============================================================
+    // O N G E Z A   TOPIC   ZA   ROLLBACK
+    // ============================================================
+    @Bean
+    public NewTopic paymentCompletedTopic() {
+        return TopicBuilder.name("payment-completed")
+                .partitions(3)
+                .replicas(1)
+                .build();
+    }
+
+    @Bean
+    public NewTopic paymentFailedTopic() {
+        return TopicBuilder.name("payment-failed")
                 .partitions(3)
                 .replicas(1)
                 .build();

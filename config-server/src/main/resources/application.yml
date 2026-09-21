@@ -1,19 +1,15 @@
-server:
-  port: 8888
-
 spring:
-  application:
-    name: config-server
   profiles:
     active: native
   cloud:
     config:
       server:
         native:
-          search-locations: classpath:/shared-config/
+          search-locations: classpath:/shared-config, file:/app/shared-config
+
+server:
+  port: 8888
 
 eureka:
   client:
     enabled: false
-    register-with-eureka: false
-    fetch-registry: false

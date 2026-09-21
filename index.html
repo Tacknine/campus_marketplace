@@ -1,0 +1,712 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Campus Marketplace</title>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            background: aqua;
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        .container {
+            background: white;
+            padding: 40px;
+            border-radius: 10px;
+            box-shadow: 0 15px 35px rgba(0,0,0,0.2);
+            width: 500px;
+            max-width: 100%;
+            max-height: 90vh;
+            overflow-y: auto;
+        }
+        h2 {
+            text-align: center;
+            margin-bottom: 25px;
+            color: #333;
+        }
+        .tabs {
+            display: flex;
+            margin-bottom: 25px;
+            border-bottom: 2px solid #eee;
+        }
+        .tab {
+            flex: 1;
+            padding: 12px;
+            text-align: center;
+            cursor: pointer;
+            font-weight: 600;
+            color: #666;
+            border-bottom: 3px solid transparent;
+            transition: all 0.3s;
+        }
+        .tab:hover {
+            color: #667eea;
+        }
+        .tab.active {
+            color: #667eea;
+            border-bottom-color: #667eea;
+        }
+        .tab-content {
+            display: none;
+        }
+        .tab-content.active {
+            display: block;
+        }
+        .form-group {
+            margin-bottom: 15px;
+        }
+        label {
+            display: block;
+            margin-bottom: 5px;
+            color: #555;
+            font-weight: 500;
+            font-size: 14px;
+        }
+        input, select {
+            width: 100%;
+            padding: 12px;
+            border: 1px solid #ddd;
+            border-radius: 5px;
+            font-size: 14px;
+            transition: border 0.3s;
+        }
+        input:focus, select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        select {
+            background: white;
+            cursor: pointer;
+        }
+        button {
+            width: 100%;
+            padding: 12px;
+            background:  brown;
+            color: white;
+            border: none;
+            border-radius: 5px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.3s;
+            margin-top: 10px;
+        }
+        button:hover {
+            transform: scale(1.02);
+        }
+        button:disabled {
+            opacity: 0.6;
+            cursor: not-allowed;
+            transform: none;
+        }
+        button.logout-btn {
+            background: #e74c3c;
+            margin-top: 0;
+            width: auto;
+            padding: 8px 20px;
+        }
+        button.logout-btn:hover {
+            background: #c0392b;
+        }
+        .message {
+            padding: 10px;
+            border-radius: 5px;
+            margin-top: 10px;
+            display: none;
+            font-size: 14px;
+        }
+        .message.error {
+            background: #fde8e8;
+            color: #e74c3c;
+            border: 1px solid #f5c6cb;
+            display: block;
+        }
+        .message.success {
+            background: #e8f5e9;
+            color: #27ae60;
+            border: 1px solid #c3e6cb;
+            display: block;
+        }
+        .message.info {
+            background: #e3f2fd;
+            color: #1976d2;
+            border: 1px solid #bbdefb;
+            display: block;
+        }
+        .dashboard-header {
+            display: flex;
+            justify-content: space-between;
+            align-items: center;
+            padding-bottom: 15px;
+            border-bottom: 2px solid #eee;
+            margin-bottom: 20px;
+        }
+        .user-info {
+            display: flex;
+            align-items: center;
+            gap: 10px;
+        }
+        .user-avatar {
+            width: 40px;
+            height: 40px;
+            border-radius: 50%;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            font-weight: 600;
+            font-size: 18px;
+        }
+        .user-details {
+            font-size: 14px;
+        }
+        .user-details .name {
+            font-weight: 600;
+            color: #333;
+        }
+        .user-details .role {
+            color: #667eea;
+            font-size: 12px;
+        }
+        .role-badge {
+            display: inline-block;
+            padding: 3px 12px;
+            border-radius: 20px;
+            font-size: 12px;
+            font-weight: 600;
+        }
+        .role-badge.buyer {
+            background: #e3f2fd;
+            color: #1976d2;
+        }
+        .role-badge.seller {
+            background: #fff3e0;
+            color: #e65100;
+        }
+        .role-badge.admin {
+            background: #fce4ec;
+            color: #c62828;
+        }
+        .dashboard-menu {
+            display: grid;
+            grid-template-columns: 1fr 1fr;
+            gap: 15px;
+            margin: 20px 0;
+        }
+        .menu-card {
+            padding: 20px;
+            background: #f8f9fa;
+            border-radius: 8px;
+            text-align: center;
+            cursor: pointer;
+            transition: all 0.3s;
+            border: 2px solid transparent;
+        }
+        .menu-card:hover {
+            border-color: #667eea;
+            transform: translateY(-2px);
+            box-shadow: 0 5px 15px rgba(102, 126, 234, 0.2);
+        }
+        .menu-card .icon {
+            font-size: 30px;
+            margin-bottom: 8px;
+        }
+        .menu-card .label {
+            font-size: 14px;
+            color: #333;
+            font-weight: 500;
+        }
+        .spinner {
+            display: inline-block;
+            width: 16px;
+            height: 16px;
+            border: 2px solid #fff;
+            border-radius: 50%;
+            border-top-color: transparent;
+            animation: spin 0.6s linear infinite;
+            vertical-align: middle;
+            margin-right: 8px;
+        }
+        @keyframes spin {
+            to { transform: rotate(360deg); }
+        }
+        .token-display {
+            background: #f8f9fa;
+            padding: 12px;
+            border-radius: 5px;
+            font-size: 12px;
+            word-break: break-all;
+            font-family: monospace;
+            margin-top: 15px;
+            max-height: 80px;
+            overflow-y: auto;
+        }
+        .token-display strong {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+        }
+        .status-section {
+            margin-top: 15px;
+            padding: 15px;
+            background: #f8f9fa;
+            border-radius: 5px;
+        }
+        .status-item {
+            display: flex;
+            justify-content: space-between;
+            padding: 5px 0;
+            font-size: 14px;
+            border-bottom: 1px solid #eee;
+        }
+        .status-item:last-child {
+            border-bottom: none;
+        }
+        .status-item .label {
+            color: #666;
+        }
+        .status-item .value {
+            font-weight: 500;
+            color: #333;
+        }
+        .status-item .value.success {
+            color: #27ae60;
+        }
+        .status-item .value.error {
+            color: #e74c3c;
+        }
+        .api-test-section {
+            margin-top: 15px;
+        }
+        .api-test-section button {
+            width: auto;
+            padding: 8px 20px;
+            font-size: 14px;
+            margin-top: 5px;
+        }
+        .test-result {
+            margin-top: 10px;
+            padding: 10px;
+            background: #f8f9fa;
+            border-radius: 5px;
+            font-size: 13px;
+            max-height: 100px;
+            overflow-y: auto;
+            display: none;
+        }
+        .test-result.show {
+            display: block;
+        }
+        @media (max-width: 480px) {
+            .container {
+                padding: 20px;
+            }
+            .dashboard-menu {
+                grid-template-columns: 1fr;
+            }
+            .dashboard-header {
+                flex-direction: column;
+                gap: 10px;
+            }
+        }
+    </style>
+</head>
+<body>
+    <div class="container" id="appContainer">
+        <!-- Login/Register Section -->
+        <div id="authSection">
+            <h2> TACKNINE HANDS</h2>
+            <div class="tabs">
+                <div class="tab active" data-tab="login">Login</div>
+                <div class="tab" data-tab="register">Register</div>
+            </div>
+
+            <!-- Login Tab -->
+            <div id="loginTab" class="tab-content active">
+                <form id="loginForm">
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="loginUsername" placeholder="Enter your username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="loginPassword" placeholder="Enter your password" required>
+                    </div>
+                    <div id="loginMessage" class="message"></div>
+                    <button type="submit" id="loginBtn">Login</button>
+                </form>
+            </div>
+
+            <!-- Register Tab -->
+            <div id="registerTab" class="tab-content">
+                <form id="registerForm">
+                    <div class="form-group">
+                        <label>Full Name</label>
+                        <input type="text" id="regFullName" placeholder="Enter your full name" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Username</label>
+                        <input type="text" id="regUsername" placeholder="Choose a username" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Email</label>
+                        <input type="email" id="regEmail" placeholder="Enter your email" required>
+                    </div>
+                    <div class="form-group">
+                        <label>Password</label>
+                        <input type="password" id="regPassword" placeholder="Choose a password (min 8 characters)" required minlength="8">
+                    </div>
+                    <div class="form-group">
+                        <label>Role</label>
+                        <select id="regRole">
+                            <option value="ROLE_BUYER">Buyer</option>
+                            <option value="ROLE_SELLER">Seller</option>
+                        </select>
+                    </div>
+                    <div id="registerMessage" class="message"></div>
+                    <button type="submit" id="registerBtn">Create Account</button>
+                </form>
+            </div>
+        </div>
+
+        <!-- Dashboard Section -->
+        <div id="dashboardSection" style="display:none;">
+            <div class="dashboard-header">
+                <div class="user-info">
+                    <div class="user-avatar" id="userAvatar">U</div>
+                    <div class="user-details">
+                        <div class="name" id="userName">User</div>
+                        <div class="role" id="userRole">Role</div>
+                    </div>
+                </div>
+                <button class="logout-btn" onclick="logout()">Logout</button>
+            </div>
+
+            <div id="dashboardContent">
+                <h3>Dashboard</h3>
+                <div class="dashboard-menu">
+                    <div class="menu-card" onclick="showMessage('Profile page coming soon!', 'info')">
+                        <div class="icon"></div>
+                        <div class="label">My Profile</div>
+                    </div>
+                    <div class="menu-card" onclick="showMessage('Products page coming soon!', 'info')">
+                        <div class="icon"></div>
+                        <div class="label">Products</div>
+                    </div>
+                    <div class="menu-card" onclick="showMessage('Orders page coming soon!', 'info')">
+                        <div class="icon"></div>
+                        <div class="label">My Orders</div>
+                    </div>
+                    <div class="menu-card" onclick="showMessage('Messages page coming soon!', 'info')">
+                        <div class="icon"></div>
+                        <div class="label">Messages</div>
+                    </div>
+                </div>
+
+                <div id="dashboardMessage" class="message"></div>
+
+                <div class="status-section">
+                    <h4> Authentication Status</h4>
+                    <div class="status-item">
+                        <span class="label">Status</span>
+                        <span class="value success" id="authStatus"> Authenticated</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">User ID</span>
+                        <span class="value" id="userId">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">Email</span>
+                        <span class="value" id="userEmail">-</span>
+                    </div>
+                    <div class="status-item">
+                        <span class="label">Token Expiry</span>
+                        <span class="value" id="tokenExpiry">-</span>
+                    </div>
+                </div>
+
+                <div class="api-test-section">
+                    <h4>Test API</h4>
+                    <button onclick="testApi()">Test Authenticated API</button>
+                    <div id="testResult" class="test-result"></div>
+                </div>
+
+                <div class="token-display">
+                    <strong>Access Token:</strong><br>
+                    <span id="tokenDisplay">No token</span>
+                </div>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const API_BASE = 'http://localhost:8080';
+
+        // ============ TAB SWITCHING ============
+        document.querySelectorAll('.tab').forEach(tab => {
+            tab.addEventListener('click', function() {
+                document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+                this.classList.add('active');
+                
+                const tabName = this.dataset.tab;
+                document.querySelectorAll('.tab-content').forEach(tc => tc.classList.remove('active'));
+                document.getElementById(tabName + 'Tab').classList.add('active');
+                
+                // Clear messages
+                document.getElementById('loginMessage').className = 'message';
+                document.getElementById('registerMessage').className = 'message';
+            });
+        });
+
+        // ============ REGISTER ============
+        document.getElementById('registerForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const fullName = document.getElementById('regFullName').value.trim();
+            const username = document.getElementById('regUsername').value.trim();
+            const email = document.getElementById('regEmail').value.trim();
+            const password = document.getElementById('regPassword').value;
+            const role = document.getElementById('regRole').value;
+            const message = document.getElementById('registerMessage');
+            const btn = document.getElementById('registerBtn');
+
+            message.className = 'message';
+            message.style.display = 'none';
+
+            if (!fullName || !username || !email || !password) {
+                message.textContent = 'Please fill in all fields';
+                message.className = 'message error';
+                message.style.display = 'block';
+                return;
+            }
+
+            if (password.length < 8) {
+                message.textContent = 'Password must be at least 8 characters';
+                message.className = 'message error';
+                message.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Creating account...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/register`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ fullName, username, email, password, roles: [role] })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    message.textContent = ' Account created successfully! Please login.';
+                    message.className = 'message success';
+                    message.style.display = 'block';
+                    
+                    // Switch to login tab after 2 seconds
+                    setTimeout(() => {
+                        document.querySelector('.tab[data-tab="login"]').click();
+                        document.getElementById('loginUsername').value = username;
+                        document.getElementById('loginPassword').value = '';
+                    }, 2000);
+                } else {
+                    message.textContent = data.message || 'Registration failed. Please try again.';
+                    message.className = 'message error';
+                    message.style.display = 'block';
+                }
+            } catch (error) {
+                message.textContent = 'Network error. Please check your connection.';
+                message.className = 'message error';
+                message.style.display = 'block';
+                console.error('Register error:', error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Create Account';
+            }
+        });
+
+        // ============ LOGIN ============
+        document.getElementById('loginForm').addEventListener('submit', async (e) => {
+            e.preventDefault();
+            
+            const username = document.getElementById('loginUsername').value.trim();
+            const password = document.getElementById('loginPassword').value.trim();
+            const message = document.getElementById('loginMessage');
+            const btn = document.getElementById('loginBtn');
+
+            message.className = 'message';
+            message.style.display = 'none';
+
+            if (!username || !password) {
+                message.textContent = 'Please fill in all fields';
+                message.className = 'message error';
+                message.style.display = 'block';
+                return;
+            }
+
+            btn.disabled = true;
+            btn.innerHTML = '<span class="spinner"></span> Logging in...';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/login`, {
+                    method: 'POST',
+                    headers: { 'Content-Type': 'application/json' },
+                    body: JSON.stringify({ username, password })
+                });
+
+                const data = await response.json();
+
+                if (data.success) {
+                    // Store tokens
+                    localStorage.setItem('accessToken', data.data.accessToken);
+                    localStorage.setItem('refreshToken', data.data.refreshToken);
+                    localStorage.setItem('user', JSON.stringify({
+                        id: data.data.id,
+                        username: data.data.username,
+                        email: data.data.email,
+                        roles: data.data.roles
+                    }));
+
+                    message.textContent = ' Login successful!';
+                    message.className = 'message success';
+                    message.style.display = 'block';
+
+                    setTimeout(() => {
+                        showDashboard();
+                    }, 500);
+                } else {
+                    message.textContent = data.message || 'Login failed. Please try again.';
+                    message.className = 'message error';
+                    message.style.display = 'block';
+                }
+            } catch (error) {
+                message.textContent = 'Network error. Please check your connection.';
+                message.className = 'message error';
+                message.style.display = 'block';
+                console.error('Login error:', error);
+            } finally {
+                btn.disabled = false;
+                btn.textContent = 'Login';
+            }
+        });
+
+        // ============ DASHBOARD ============
+        function showDashboard() {
+            const user = JSON.parse(localStorage.getItem('user'));
+            
+            document.getElementById('authSection').style.display = 'none';
+            document.getElementById('dashboardSection').style.display = 'block';
+            
+            // Update user info
+            document.getElementById('userName').textContent = user.username;
+            document.getElementById('userAvatar').textContent = user.username.charAt(0).toUpperCase();
+            document.getElementById('userId').textContent = user.id;
+            document.getElementById('userEmail').textContent = user.email;
+            
+            // Role badge
+            const role = user.roles[0];
+            document.getElementById('userRole').textContent = role;
+            document.getElementById('userRole').className = 'role-badge ' + role.toLowerCase().replace('role_', '');
+            
+            // Token display
+            const token = localStorage.getItem('accessToken');
+            document.getElementById('tokenDisplay').textContent = token ? token.substring(0, 60) + '...' : 'No token';
+            
+            // Token expiry (decode JWT)
+            try {
+                const payload = JSON.parse(atob(token.split('.')[1]));
+                const expiryDate = new Date(payload.exp * 1000);
+                document.getElementById('tokenExpiry').textContent = expiryDate.toLocaleString();
+            } catch (e) {
+                document.getElementById('tokenExpiry').textContent = 'Invalid token';
+            }
+        }
+
+        function logout() {
+            localStorage.removeItem('accessToken');
+            localStorage.removeItem('refreshToken');
+            localStorage.removeItem('user');
+            document.getElementById('dashboardSection').style.display = 'none';
+            document.getElementById('authSection').style.display = 'block';
+            document.getElementById('loginUsername').value = '';
+            document.getElementById('loginPassword').value = '';
+            document.querySelector('.tab[data-tab="login"]').click();
+        }
+
+        function showMessage(text, type = 'info') {
+            const msg = document.getElementById('dashboardMessage');
+            msg.textContent = text;
+            msg.className = 'message ' + type;
+            msg.style.display = 'block';
+            setTimeout(() => {
+                msg.style.display = 'none';
+            }, 3000);
+        }
+
+        // ============ TEST API ============
+        async function testApi() {
+            const token = localStorage.getItem('accessToken');
+            const resultDiv = document.getElementById('testResult');
+            
+            if (!token) {
+                resultDiv.textContent = ' No token found. Please login first.';
+                resultDiv.className = 'test-result show error';
+                return;
+            }
+
+            resultDiv.textContent = ' Testing...';
+            resultDiv.className = 'test-result show';
+
+            try {
+                const response = await fetch(`${API_BASE}/api/auth/me`, {
+                    headers: { 'Authorization': 'Bearer ' + token }
+                });
+
+                const data = await response.json();
+                
+                if (data.success) {
+                    resultDiv.innerHTML = ' <strong>Success!</strong><br>' + JSON.stringify(data, null, 2);
+                    resultDiv.className = 'test-result show success';
+                } else {
+                    resultDiv.textContent = ' Error: ' + (data.message || 'Authentication failed');
+                    resultDiv.className = 'test-result show error';
+                }
+            } catch (error) {
+                resultDiv.textContent = ' Network error: ' + error.message;
+                resultDiv.className = 'test-result show error';
+                console.error('Test API error:', error);
+            }
+        }
+
+        // ============ CHECK IF USER IS LOGGED IN ============
+        document.addEventListener('DOMContentLoaded', function() {
+            const token = localStorage.getItem('accessToken');
+            const user = localStorage.getItem('user');
+            
+            if (token && user) {
+                showDashboard();
+            }
+        });
+
+        // ============ KEYBOARD SHORTCUTS ============
+        document.addEventListener('keydown', function(e) {
+            if (e.key === 'Escape') {
+                if (document.getElementById('dashboardSection').style.display === 'block') {
+                    const msg = document.getElementById('dashboardMessage');
+                    msg.style.display = 'none';
+                }
+            }
+        });
+    </script>
+</body>
+</html>

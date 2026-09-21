@@ -1,127 +1,250 @@
-server:
-  port: 8080
+# ============================================================
+# API GATEWAY CONFIGURATION
+# ============================================================
 
 spring:
+  # ============================================================
+  # BEAN OVERRIDING
+  # ============================================================
+  main:
+    allow-bean-definition-overriding: true
+
+  # ============================================================
+  # APPLICATION NAME
+  # ============================================================
   application:
     name: api-gateway
-  autoconfigure:
-    exclude:
-      - org.springframework.boot.autoconfigure.jdbc.DataSourceAutoConfiguration
-      - org.springframework.boot.autoconfigure.orm.jpa.HibernateJpaAutoConfiguration
-      - org.springframework.boot.autoconfigure.jdbc.JdbcTemplateAutoConfiguration
+
+  # ============================================================
+  # CLOUD CONFIGURATION
+  # ============================================================
   cloud:
+    config:
+      enabled: false
+
+    # ============================================================
+    # SPRING CLOUD GATEWAY
+    # ============================================================
     gateway:
-      discovery:
-        locator:
-          enabled: false
+      # ----------------------------------------------------------
+      # CORS CONFIGURATION
+      # ----------------------------------------------------------
+      globalcors:
+        cors-configurations:
+          '[/**]':
+            allowed-origins:
+              - "http://localhost:4200"
+              - "http://100.104.79.49:4200"
+              - "https://swaddling-footing-antirust.ngrok-free.dev"
+              - "https://*.ngrok-free.dev"
+              - "https://*.trycloudflare.com"
+              - "http://localhost:8080"
+            allowed-methods:
+              - GET
+              - POST
+              - PUT
+              - DELETE
+              - PATCH
+              - OPTIONS
+            allowed-headers:
+              - "*"
+            allow-credentials: true
+            max-age: 3600
+
+      # ----------------------------------------------------------
+      # ROUTES DEFINITION
+      # ----------------------------------------------------------
       routes:
-        # ============ AUTH SERVICE (PORT 8081) ============
-        # Public endpoints - HAZITAKI TOKEN
-        - id: auth-service-public
-          uri: http://localhost:8081
+        # ========================================================
+        # AUTH SERVICE (Port: 8081)
+        # ========================================================
+        # Public Endpoints - Hazihitaji Token
+        - id: auth-service-login
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
           predicates:
-            - Path=/auth/login, /auth/register, /auth/refresh, /auth/forgot-password, /auth/reset-password
+            - Path=/api/auth/login
+            - Method=POST
           filters:
             - StripPrefix=0
 
-        # Secured auth endpoints - ZINATAKI TOKEN
+        - id: auth-service-register
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
+          predicates:
+            - Path=/api/auth/register
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-refresh
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
+          predicates:
+            - Path=/api/auth/refresh
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-forgot-password
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
+          predicates:
+            - Path=/api/auth/forgot-password
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        - id: auth-service-reset-password
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
+          predicates:
+            - Path=/api/auth/reset-password
+            - Method=POST
+          filters:
+            - StripPrefix=0
+
+        # Secured Endpoints - Zinahitaji Token
         - id: auth-service-secured
-          uri: http://localhost:8081
+          uri: http://auth-service:${AUTH_SERVICE_PORT:8081}
           predicates:
-            - Path=/auth/me, /auth/change-password, /auth/logout, /api/auth/**
+            - Path=/api/auth/**
+            - Method=GET,PUT,DELETE
           filters:
             - StripPrefix=0
-            - JwtGatewayFilter
 
-        # ============ PRODUCT SERVICE (PORT 8082) ============
-        # Public read endpoints - HAZITAKI TOKEN
+        # ========================================================
+        # PRODUCT SERVICE (Port: 8082)
+        # ========================================================
+        # Public - GET requests only
         - id: product-service-public
-          uri: http://localhost:8082
+          uri: http://product-service:${PRODUCT_SERVICE_PORT:8082}
           predicates:
-            - Path=/api/products, /api/products/{id}, /api/categories, /api/categories/{id}
+            - Path=/api/products/**
             - Method=GET
           filters:
-            - StripPrefix=1
+            - StripPrefix=0
 
-        # Secured product endpoints - ZINATAKI TOKEN (create, update, delete)
+        # Secured - POST, PUT, DELETE, PATCH
         - id: product-service-secured
-          uri: http://localhost:8082
+          uri: http://product-service:${PRODUCT_SERVICE_PORT:8082}
           predicates:
-            - Path=/api/products/**, /api/categories/**
+            - Path=/api/products/**
             - Method=POST,PUT,DELETE,PATCH
           filters:
-            - StripPrefix=1
-            - JwtGatewayFilter
+            - StripPrefix=0
 
-        # ============ ORDER SERVICE (PORT 8083) ============
+        # ========================================================
+        # CATEGORY SERVICE (pia kwenye Product Service Port: 8082)
+        # ========================================================
+        # Public - GET requests only
+        - id: category-service-public
+          uri: http://product-service:${PRODUCT_SERVICE_PORT:8082}
+          predicates:
+            - Path=/api/categories/**
+            - Method=GET
+          filters:
+            - StripPrefix=0
+
+        # Secured - POST, PUT, DELETE, PATCH
+        - id: category-service-secured
+          uri: http://product-service:${PRODUCT_SERVICE_PORT:8082}
+          predicates:
+            - Path=/api/categories/**
+            - Method=POST,PUT,DELETE,PATCH
+          filters:
+            - StripPrefix=0
+
+        # ========================================================
+        # ORDER SERVICE (Port: 8083)
+        # ========================================================
         - id: order-service
-          uri: http://localhost:8083
+          uri: http://order-service:${ORDER_SERVICE_PORT:8083}
           predicates:
             - Path=/api/orders/**
           filters:
             - StripPrefix=0
-            - JwtGatewayFilter
 
-        # ============ PAYMENT SERVICE (PORT 8084) ============
+        # ========================================================
+        # PAYMENT SERVICE (Port: 8084)
+        # ========================================================
         - id: payment-service
-          uri: http://localhost:8084
+          uri: http://payment-service:${PAYMENT_SERVICE_PORT:8084}
           predicates:
             - Path=/api/payments/**
           filters:
-            - StripPrefix=1
-            - JwtGatewayFilter
+            - StripPrefix=0
 
-        # ============ TRACKING SERVICE (PORT 8085) ============
-        # Public tracking - HAITAKI TOKEN
+        # ========================================================
+        # TRACKING SERVICE (Port: 8085)
+        # ========================================================
+        # Public - GET requests only
         - id: tracking-service-public
-          uri: http://localhost:8085
+          uri: http://tracking-service:${TRACKING_SERVICE_PORT:8085}
           predicates:
-            - Path=/api/tracking/public/**, /api/tracking/order/{id}/status
+            - Path=/api/tracking/public/**
             - Method=GET
           filters:
-            - StripPrefix=1
+            - StripPrefix=0
 
-        # Secured tracking - ZINATAKI TOKEN
+        # Secured - POST, PUT, DELETE
         - id: tracking-service-secured
-          uri: http://localhost:8085
+          uri: http://tracking-service:${TRACKING_SERVICE_PORT:8085}
           predicates:
             - Path=/api/tracking/**
             - Method=POST,PUT,DELETE
           filters:
-            - StripPrefix=1
-            - JwtGatewayFilter
+            - StripPrefix=0
 
-        # ============ REQUESTS SERVICE (PORT 8085) ============
-        - id: requests-service
-          uri: http://localhost:8085
+        # ========================================================
+        # NOTIFICATION SERVICE (Port: 8086)
+        # ========================================================
+        - id: notification-service
+          uri: http://notification-service:${NOTIFICATION_SERVICE_PORT:8086}
           predicates:
-            - Path=/api/requests/**
+            - Path=/api/notifications/**
           filters:
             - StripPrefix=0
-            - JwtGatewayFilter
 
-        # FALLBACK ROUTE IMETOLEWA KABISA - HAIPO!!!
 
+# ============================================================
+# SERVER CONFIGURATION
+# ============================================================
+server:
+  port: ${GATEWAY_PORT:8080}
+
+
+# ============================================================
+# EUREKA DISCOVERY CLIENT
+# ============================================================
 eureka:
   client:
+    enabled: ${EUREKA_CLIENT_ENABLED:false}
+
+
+# ============================================================
+# JWT CONFIGURATION
+# ============================================================
+jwt:
+  secret: ${JWT_SECRET:404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970}
+  expiration: ${JWT_EXPIRATION:86400000}
+  refresh-expiration: ${JWT_REFRESH_EXPIRATION:604800000}
+
+
+# ============================================================
+# SPRINGDOC / SWAGGER CONFIGURATION - IM ZIMWA KABISA
+# ============================================================
+springdoc:
+  # ZIMA API Documentation kabisa
+  api-docs:
     enabled: false
 
-jwt:
-  secret: 404E635266556A586E3272357538782F413F4428472B4B6250645367566B5970
-  expiration: 86400000
-  refresh-expiration: 604800000
+  # ZIMA Swagger UI kabisa
+  swagger-ui:
+    enabled: false
 
-management:
-  endpoints:
-    web:
-      exposure:
-        include: health,info,gateway,routes
-  endpoint:
-    gateway:
-      enabled: true
-    routes:
-      enabled: true
 
+# ============================================================
+# LOGGING CONFIGURATION
+# ============================================================
 logging:
   level:
+    com.campus.marketplace.gateway: DEBUG
     org.springframework.cloud.gateway: DEBUG
+    # Zima SpringDoc logs (haitumiki tena)
+    org.springdoc: OFF
